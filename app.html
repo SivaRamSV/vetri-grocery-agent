@@ -1,0 +1,769 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Annachi Kadai · Shop system</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/poppins@5/400.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/poppins@5/600.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/poppins@5/700.css">
+<style>
+:root{--bg:#FFF4E0;--teal:#1F6F78;--mint:#2EC4B6;--red:#E4572E;--yellow:#FFC93C;--ink:#2B2118;--muted:#7A6E64;--line:#EADBC2;--wa:#DCF8C6;--green:#16A34A;--soft:#FFF9EF}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:'Poppins',system-ui,-apple-system,'Segoe UI',sans-serif}
+button{font-family:inherit;cursor:pointer}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.app{display:grid;grid-template-rows:auto 1fr;height:100vh}
+header{display:flex;align-items:center;gap:16px;padding:12px 22px;background:var(--teal);color:#fff;flex-wrap:wrap}
+.sign{background:var(--yellow);color:var(--ink);font-weight:700;padding:5px 14px;border-radius:12px;border:3px solid var(--ink);font-size:19px}
+nav{display:flex;background:rgba(255,255,255,.14);border-radius:999px;padding:4px}
+nav a{color:#fff;text-decoration:none;font-weight:600;font-size:14px;padding:7px 14px;border-radius:999px}
+nav a.on{background:#fff;color:var(--teal)}
+.hright{margin-left:auto;display:flex;gap:8px;align-items:center}
+.badge{font-size:12px;font-weight:700;padding:4px 10px;border-radius:999px;background:rgba(255,255,255,.18)}
+.badge.live{background:var(--mint);color:#06373b}
+.btn{border:0;border-radius:12px;padding:8px 14px;font-weight:600;font-size:14px}
+.btn.y{background:var(--yellow);color:var(--ink)}
+.btn.w{background:rgba(255,255,255,.18);color:#fff}
+.btn.t{background:var(--teal);color:#fff}
+.btn.m{background:var(--mint);color:#06373b}
+.btn.o{background:#fff;color:var(--ink);border:1px solid var(--line)}
+.btn:disabled{opacity:.45;cursor:default}
+.view{overflow:hidden;min-height:0}
+.hidden{display:none!important}
+.card{background:#fff;border-radius:16px;box-shadow:0 6px 18px rgba(43,33,24,.07);display:flex;flex-direction:column;min-height:0}
+.card>h3{margin:0;padding:12px 14px 8px;font-size:15px;display:flex;align-items:center;gap:8px}
+.card>h3 .n{margin-left:auto;font-size:12px;background:var(--soft);border:1px solid var(--line);border-radius:999px;padding:1px 9px;color:var(--muted)}
+.scroll{overflow:auto;padding:0 12px 12px;min-height:0;flex:1}
+.chip{display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;white-space:nowrap}
+.c-work{background:rgba(46,196,182,.18);color:var(--teal);animation:pulse 1s infinite alternate}
+.c-ok{background:#DCFCE7;color:var(--green)}.c-need{background:#FFE8D6;color:var(--red)}.c-sched{background:#E8E7FF;color:#5E64D8}.c-urg{background:var(--red);color:#fff}.c-grey{background:#EEE;color:#555}
+@keyframes pulse{from{opacity:.55}to{opacity:1}}
+@keyframes pop{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.av{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:700;font-size:13px;flex:none}
+.empty{color:var(--muted);font-size:13px;padding:10px 4px}
+</style>
+</head>
+<body data-page="counter">
+<script>
+/* one app, four screens: app.html?page=whatsapp | packing | rider (default: the shop counter) */
+{const p=new URLSearchParams(location.search).get('page'); if(['whatsapp','packing','rider'].includes(p)) document.body.dataset.page=p;}
+</script>
+<div class="app">
+<header>
+  <div class="sign">Annachi Kadai</div>
+  <span id="pageTitle" style="font-weight:700;font-size:16px"></span>
+  <nav id="mainNav">
+    <a href="#shop" data-v="shop">Shop counter</a>
+    <a href="#owner" data-v="owner">Owner</a>
+  </nav>
+  <div class="hright">
+    <span class="badge" id="liveBadge">Vetri AI: checking…</span>
+  </div>
+</header>
+
+<!-- ================= SHOP COUNTER ================= -->
+<style>
+#v-shop{display:grid;grid-template-columns:1.35fr 1fr 1fr 1.05fr;gap:12px;padding:12px 16px}
+.job{border:1px solid var(--line);border-radius:12px;padding:9px 10px;margin-bottom:9px;animation:pop .3s ease}
+.job.need{border-color:#F6B79A;background:#FFF6F0}
+.job .top{display:flex;gap:8px;align-items:center}
+.job .nm{font-weight:700;font-size:14px;line-height:1.2}
+.job .ar{color:var(--muted);font-size:11px}
+.job .top .chip{margin-left:auto}
+.job .msg{font-size:13px;margin:6px 0 0 38px;line-height:1.4}
+.job .un{font-size:12.5px;margin:6px 0 0 38px;padding:6px 8px;background:var(--soft);border-radius:8px;line-height:1.45}
+.job .un b{color:var(--teal)}
+.steps{margin:6px 0 0 38px;font-size:12px;color:var(--muted);line-height:1.55}
+.steps div{animation:pop .3s ease}
+.job .act{margin:8px 0 0 38px;display:flex;gap:6px;flex-wrap:wrap}
+.worker{border-radius:12px;background:var(--soft);padding:10px;margin-bottom:9px}
+.worker .wt{display:flex;align-items:center;gap:8px;font-weight:700;font-size:14px}
+.worker .wt .chip{margin-left:auto}
+.worker select{margin-left:auto;border:1px solid var(--line);border-radius:8px;padding:4px 6px;font-family:inherit;font-size:12.5px;background:#fff}
+.worker .doing{font-size:12px;color:var(--muted);margin:4px 0 2px}
+.worker .task{margin-top:6px}
+.worker .cur{font-size:12.5px;margin-top:6px;line-height:1.45}
+.mini{background:#fff;border-radius:9px;padding:7px 9px;margin-top:6px;font-size:12.5px;border-left:4px solid var(--mint);animation:pop .3s ease}
+.mini.urg{border-left-color:var(--red)}
+.mini .r{display:flex;justify-content:space-between;color:var(--muted);font-size:11.5px}
+.ready{border:1px solid var(--line);border-radius:12px;padding:10px;margin-bottom:9px;animation:pop .3s ease}
+.ready .nm{font-weight:700;font-size:14px}
+.ready .r{display:flex;justify-content:space-between;color:var(--muted);font-size:12px;margin:2px 0 8px}
+.rider{border-radius:12px;background:var(--soft);padding:10px;margin-bottom:9px}
+.rider .wt{display:flex;align-items:center;gap:8px;font-weight:700;font-size:14px}
+.rider .wt .chip{margin-left:auto}
+.rider .ar{color:var(--muted);font-size:11.5px;margin:2px 0 4px}
+table{width:100%;border-collapse:collapse;font-size:12.5px}
+th{text-align:left;color:var(--muted);font-weight:600;padding:4px 4px;border-bottom:1px solid var(--line);position:sticky;top:0;background:#fff}
+td{padding:4px 4px;border-bottom:1px solid #F5EBDA}
+td.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.low{color:var(--red);font-weight:700}
+tr.flash td{animation:flash 1.2s ease}
+@keyframes flash{0%{background:rgba(46,196,182,.35)}100%{background:transparent}}
+.colstack{display:flex;flex-direction:column;gap:12px;min-height:0}
+.colstack .card{flex:1}
+.today{display:flex;gap:14px;padding:0 14px 10px;font-size:12px;color:var(--muted)}
+.today b{display:block;font-size:18px;color:var(--ink)}
+</style>
+<main id="v-shop" class="view">
+  <div class="card"><h3>Incoming requests <span class="n" id="nIn">0</span></h3><div class="scroll" id="jobs"></div></div>
+  <div class="card"><h3>Packing queue <span class="n" id="nPack">0</span></h3><div class="scroll" id="workers"></div></div>
+  <div class="card"><h3>Delivery queue <span class="n" id="nReady">0</span></h3><div class="scroll" id="readyList"></div></div>
+  <div class="card"><h3>Current stock</h3>
+    <div class="today"><div>Today's bills<b id="tBills">₹0</b></div><div>Orders<b id="tOrders">0</b></div><div>Delivered<b id="tDel">0</b></div></div>
+    <div class="scroll" id="stock"></div></div>
+</main>
+
+<!-- ================= CUSTOMER WHATSAPP ================= -->
+<style>
+#v-customer{display:grid;grid-template-columns:minmax(260px,340px) minmax(0,460px) minmax(260px,1fr);gap:22px;padding:18px 24px;justify-content:center}
+.clist .ci{display:flex;gap:10px;align-items:center;padding:10px;border-radius:12px;cursor:pointer;border:1px solid transparent}
+.clist .ci:hover{background:var(--soft)}
+.clist .ci.on{background:var(--soft);border-color:var(--line)}
+.clist .ci .nm{font-weight:700;font-size:14px}
+.clist .ci .ar{color:var(--muted);font-size:12px}
+.phone{background:#111;border-radius:36px;padding:12px;display:flex;flex-direction:column;min-height:0;box-shadow:0 20px 40px rgba(0,0,0,.2)}
+.screen{background:#ECE5DD;border-radius:26px;overflow:hidden;display:flex;flex-direction:column;flex:1;min-height:0}
+.wa-top{background:#075E54;color:#fff;padding:12px 14px;display:flex;gap:10px;align-items:center}
+.wa-top .nm{font-weight:700;font-size:15px}.wa-top .st{font-size:11.5px;opacity:.85}
+.chat{flex:1;overflow:auto;padding:12px 10px;display:flex;flex-direction:column;gap:6px;min-height:0}
+.b{max-width:82%;padding:7px 10px;border-radius:10px;font-size:14px;line-height:1.4;box-shadow:0 1px 1px rgba(0,0,0,.08);animation:pop .25s ease}
+.b small{display:block;text-align:right;font-size:10px;color:#7c8b84;margin-top:2px}
+.b.me{align-self:flex-end;background:var(--wa)}
+.b.them{align-self:flex-start;background:#fff}
+.typing{align-self:flex-start;background:#fff;border-radius:10px;padding:8px 12px;font-size:13px;color:var(--muted);font-style:italic}
+.compose{display:flex;gap:8px;padding:8px;background:#F0F0F0}
+.compose input{flex:1;border:0;border-radius:20px;padding:10px 14px;font-family:inherit;font-size:14px}
+.compose button{border:0;border-radius:50%;width:42px;height:42px;background:#075E54;color:#fff;font-size:18px}
+.quick{display:flex;flex-direction:column;gap:8px}
+.quick button{text-align:left;border:1px solid var(--line);background:#fff;border-radius:12px;padding:10px 12px;font-size:13.5px;line-height:1.4}
+.hint{color:var(--muted);font-size:13px;line-height:1.5}
+</style>
+<main id="v-customer" class="view hidden">
+  <div class="card"><h3>Customers</h3><div class="scroll clist" id="clist"></div></div>
+  <div class="phone"><div class="screen">
+    <div class="wa-top"><div class="av" style="background:var(--yellow);color:var(--ink)">A</div><div><div class="nm">Annachi Kadai</div><div class="st" id="waStatus">online</div></div></div>
+    <div class="chat" id="chat"></div>
+    <form class="compose" id="compose"><input id="msgIn" placeholder="Type an order in any style…" autocomplete="off"><button aria-label="Send">➤</button></form>
+  </div></div>
+  <div class="card" id="quickCard"><h3>Try a message</h3><div class="scroll quick" id="quick"></div></div>
+</main>
+
+<!-- ================= PACKING TABLET ================= -->
+<style>
+#v-worker{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:18px;padding:18px 24px}
+.wtabs{display:flex;gap:8px;padding:0 14px 10px}
+.wtabs button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:7px 16px;font-weight:600}
+.wtabs button.on{background:var(--teal);color:#fff;border-color:var(--teal)}
+.pk{padding:6px 16px 16px}
+.pk .who{font-size:22px;font-weight:700}
+.pk .meta{color:var(--muted);font-size:14px;margin:2px 0 12px}
+.pick{display:flex;align-items:center;gap:14px;padding:14px;border:1px solid var(--line);border-radius:14px;margin-bottom:10px;cursor:pointer;font-size:17px}
+.pick.done{background:#F0FDF4;border-color:#BBF7D0}
+.pick .box{width:30px;height:30px;border-radius:8px;border:2px solid #CBD5E1;display:grid;place-items:center;font-weight:700;color:#fff;flex:none}
+.pick.done .box{background:var(--green);border-color:var(--green)}
+.pick.na{background:#FFF5F5;border-color:#F3C2C2}.pick.na .box{background:#FDECEC;border-color:#E9A6A6;color:#B42318}
+.pick .q{margin-left:auto;font-weight:700}
+.pick .sh{font-size:12px;background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:2px 8px;color:var(--muted)}
+.bigbtn{width:100%;padding:16px;border:0;border-radius:14px;font-size:18px;font-weight:700;background:var(--teal);color:#fff;margin-top:6px}
+.bigbtn:disabled{opacity:.4}
+</style>
+<!-- ================= OWNER ================= -->
+<style>
+#v-owner{display:grid;grid-template-columns:1.25fr 1fr 1.05fr;gap:12px;padding:12px 16px}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:0 12px 10px}
+.kpi{background:var(--soft);border-radius:12px;padding:10px}
+.kpi small{display:block;color:var(--muted);font-size:11.5px}
+.kpi b{font-size:20px}
+.kpi i{font-style:normal;font-size:11.5px;color:var(--green);font-weight:600}
+.sub{font-size:13px;font-weight:700;margin:10px 0 6px}
+.bars{display:flex;align-items:flex-end;gap:5px;height:120px;padding:0 2px}
+.bars div{flex:1;background:var(--mint);border-radius:5px 5px 0 0;position:relative;min-height:2px}
+.bars div.hi{background:var(--teal)}
+.bars div span{position:absolute;bottom:-17px;left:50%;transform:translateX(-50%);font-size:10.5px;color:var(--muted)}
+.bars div em{position:absolute;top:-16px;left:50%;transform:translateX(-50%);font-size:10px;color:var(--ink);font-style:normal;white-space:nowrap}
+.hbar{display:grid;grid-template-columns:120px 1fr 64px;gap:8px;align-items:center;font-size:12.5px;margin-bottom:5px}
+.hbar .t{background:var(--soft);border-radius:5px;height:14px;overflow:hidden}
+.hbar .t i{display:block;height:100%;background:var(--mint)}
+.hbar .v{text-align:right;font-variant-numeric:tabular-nums}
+.cust{display:grid;grid-template-columns:28px 1fr 46px 72px;gap:8px;align-items:center;padding:6px 4px;border-bottom:1px solid #F5EBDA;cursor:pointer;font-size:12.5px}
+.cust:hover,.cust.on{background:var(--soft)}
+.cust .av{width:26px;height:26px;font-size:11px}
+.cust .nm{font-weight:600}.cust .ar{color:var(--muted);font-size:11px}
+.cust .num{text-align:right;font-variant-numeric:tabular-nums}
+.prof{margin-top:10px;background:var(--soft);border-radius:12px;padding:10px;font-size:12.5px;line-height:1.5}
+.prof h4{margin:0 0 4px;font-size:15px}
+.staff{background:var(--soft);border-radius:12px;padding:10px;margin-bottom:10px}
+.staff .wt{display:flex;align-items:center;gap:8px;font-weight:700;font-size:14px}
+.staff .wt select{margin-left:auto;border:1px solid var(--line);border-radius:8px;padding:4px 6px;font-family:inherit;font-size:12.5px;background:#fff}
+.staff .now{font-size:12px;color:var(--muted);margin:4px 0 6px}
+.days{display:grid;grid-template-columns:repeat(10,1fr);gap:3px}
+.day{background:#fff;border-radius:6px;padding:3px 0;text-align:center;font-size:10px;line-height:1.35}
+.day b{display:block;font-size:12px}
+.day.pk b{color:var(--teal)}.day.dl b{color:#3A86FF}.day.rs b{color:#8A4A12}.day.off{opacity:.45}
+.task{display:flex;gap:6px;margin-top:8px}
+.task input{flex:1;border:1px solid var(--line);border-radius:8px;padding:6px 8px;font-family:inherit;font-size:12.5px}
+.tasknote{font-size:12px;background:#fff;border-left:4px solid var(--yellow);border-radius:6px;padding:5px 8px;margin-top:6px}
+.ask{display:flex;gap:6px;margin-top:6px}
+.ask input{flex:1;border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-family:inherit;font-size:13px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.chips button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:4px 10px;font-size:12px}
+.answer{margin-top:8px;background:var(--teal);color:#fff;border-radius:12px;padding:10px 12px;font-size:13px;line-height:1.5;animation:pop .3s ease}
+.answer b{color:var(--yellow)}
+.legend{font-size:11px;color:var(--muted);margin-top:4px}
+</style>
+<main id="v-owner" class="view hidden">
+  <div class="card">
+    <h3>Shop performance · last 12 months</h3>
+    <div class="scroll" style="padding-top:2px">
+      <div class="kpis" style="padding:0 0 10px" id="kpis"></div>
+      <div class="sub">Monthly sales</div><div class="bars" id="monthBars"></div>
+      <div class="legend" style="margin-top:20px">* this month so far</div><div class="sub" style="margin-top:8px">Top sellers · last 30 days</div><div id="topItems"></div>
+      <div class="sub">Ask Vetri about your shop</div>
+      <div class="ask"><input id="askIn" placeholder="e.g. What sold the most in November?"><button class="btn t" id="askBtn">Ask</button></div>
+      <div class="chips" id="askChips"></div>
+      <div id="answer"></div>
+    </div>
+  </div>
+  <div class="card"><h3>Customers <span class="n" id="nCust">0</span></h3>
+    <div class="scroll"><div id="custProf" style="margin-bottom:8px"></div><div class="cust" style="cursor:default;color:var(--muted);font-weight:600"><span></span><span>Customer</span><span class="num">Orders</span><span class="num">This year</span></div><div id="custList"></div></div></div>
+  <div class="card"><h3>Staff · last 10 days</h3>
+    <div class="scroll"><div id="staffList"></div><div class="legend"><b style="color:var(--teal)">P</b> orders packed · <b style="color:#3A86FF">D</b> deliveries · <b style="color:#8A4A12">R</b> restocking jobs</div></div></div>
+</main>
+
+<!-- ================= RIDER ================= -->
+<style>
+.dcard{border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px;animation:pop .3s ease}
+.dtop{display:flex;gap:12px;align-items:center}
+.dnum{width:34px;height:34px;border-radius:10px;background:var(--teal);color:#fff;display:grid;place-items:center;font-weight:700}
+.dlab{font-size:12px;color:var(--muted)}.dname{font-size:20px;font-weight:700}
+.damt{margin-left:auto;text-align:right;font-size:20px;font-weight:700}.damt small{display:block;font-size:12px;color:var(--muted);font-weight:500}
+.daddr{margin:10px 0 0 46px;font-size:15px;line-height:1.5}.daddr span{color:var(--muted);font-size:13.5px}
+.ditems{margin:8px 0 0 46px;font-size:13px;color:var(--muted);line-height:1.5}
+.dact{display:flex;gap:10px;align-items:center;margin:12px 0 0 46px;flex-wrap:wrap}
+.dact a{text-decoration:none}
+.dphone{font-size:14px;font-weight:600}
+</style>
+<main id="v-rider" class="view hidden" style="display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:18px;padding:18px 24px;max-width:1200px;margin:0 auto;width:100%">
+  <div class="card"><h3>Deliveries</h3><div class="scroll" id="rideNow"></div></div>
+  <div class="card"><h3>Delivered today</h3><div class="scroll" id="rideDone"></div></div>
+</main>
+
+<main id="v-worker" class="view hidden">
+  <div class="card"><h3>Packing</h3><div class="scroll" id="pack"></div></div>
+  <div class="colstack">
+    <div class="card"><h3>Waiting to be packed</h3><div class="scroll" id="queue"></div></div>
+  </div>
+</main>
+</div>
+
+<script>
+{
+/* ================= DATA ================= */
+const KEY='annachi-shop-v1';
+const INVENTORY=[
+  ['R1','Ponni rice','kg',48,40,'Rack A1'],['R2','Idli rice','kg',42,25,'Rack A1'],['M1','Aavin milk 500 ml','packet',28,30,'Fridge'],
+  ['S1','Sugar','kg',45,20,'Rack A2'],['O1','Sunflower oil 1 L','bottle',160,3,'Rack B1'],['O2','Groundnut oil 1 L','bottle',210,8,'Rack B1'],
+  ['V1','Rava','kg',55,10,'Rack A2'],['C1','Coconut','piece',35,15,'Basket'],['D1','Toor dal','kg',140,12,'Rack A3'],
+  ['T1','Tea powder 250 g','pack',120,6,'Rack C1'],['P1','Lifebuoy soap','piece',18,24,'Rack D1'],['P2','Dettol soap','piece',45,12,'Rack D1'],['P3','Colgate 100 g','tube',55,9,'Rack D2']
+].map(([id,name,unit,price,stock,shelf])=>({id,name,unit,price,stock,shelf}));
+const CUSTOMERS={
+  C01:{id:'C01',name:'Lakshmi akka',area:'Vadasery',addr:'14, Kamarajar Street, Vadasery',land:'Near Vadasery bus stand',phone:'00000 00001',color:'#C9184A',usual:[['R1',2],['M1',1],['P1',1]]},
+  C02:{id:'C02',name:'Ravi',area:'Kottar',addr:'7/22, Court Road, Kottar',land:'Opposite SBI',phone:'00000 00002',color:'#3A86FF',usual:[]},
+  C03:{id:'C03',name:'Fathima',area:'Vadasery',addr:'3, Mosque Street, Vadasery',land:'House with the green gate',phone:'00000 00003',color:'#6A994E',usual:[]},
+  C04:{id:'C04',name:'Senthil anna',area:'Ramanputhur',addr:'45, Main Road, Ramanputhur',land:'Above Senthil Electricals',phone:'00000 00004',color:'#F4A259',usual:[],last_week:[['R2',5],['D1',1],['T1',1]]},
+  C05:{id:'C05',name:'Meena teacher',area:'Kottar',addr:'2nd floor, 9 Teachers Colony, Kottar',land:'Behind the government school',phone:'00000 00005',color:'#6D597A',usual:[]},
+  C06:{id:'C06',name:'Kumar',area:'Vadasery',addr:'18, Temple Street, Vadasery',land:'Near Krishnan Kovil',phone:'00000 00006',color:'#1F6F78',usual:[]}
+};
+const WORKERS=[{id:'W1',name:'Selvi'},{id:'W2',name:'Raju'}];
+const RIDERS=[{id:'Murugan',areas:['Vadasery','Ramanputhur']},{id:'Selvam',areas:['Kottar']}];
+const SAMPLES={
+  C01:'Anna, vazhakkamaa vaangradhu anuppunga. Aana indha thadava paal rendu packet.',
+  C02:'Anna 2 kg ponni rice, 1 kg sugar, sunflower oil 1 litre. Saayangaalam 6 kulla veetuku venum',
+  C03:'Anna veetuku guest varaanga!! 1 kg rava, arai kilo sugar, 2 thengai. Urgent pls',
+  C04:'Anne, poona vaaram vaangunadhe thirumba anuppidunga.',
+  C05:'Dettol soap 3, Colgate 1. Naalaiku kaalaila paal 2 packet venum',
+  C06:'Anna sunflower oil 5 litre stock irukka? Function-ku venum'
+};
+/* replay plans for the sample messages (used when live AI is not connected) */
+const REPLAY={
+  C01:{u:'Wants her <b>usual order</b>, but <b>2 milk packets</b> this time.',calls:[['get_customer',{customer_id:'C01'}],['create_order',{customer_id:'C01',items:[{item_id:'R1',qty:2},{item_id:'M1',qty:2},{item_id:'P1',qty:1}],when:'today'}]]},
+  C02:{u:'<b>2 kg ponni rice, 1 kg sugar, 1 L sunflower oil</b>, needed <b>before 6 pm</b>.',calls:[['search_inventory',{queries:['ponni rice','sugar','sunflower oil']}],['create_order',{customer_id:'C02',items:[{item_id:'R1',qty:2},{item_id:'S1',qty:1},{item_id:'O1',qty:1}],when:'today_before_6pm'}]]},
+  C03:{u:'Guests coming: <b>1 kg rava, 500 g sugar, 2 coconuts</b>. <b>Urgent</b>.',calls:[['search_inventory',{queries:['rava','sugar','coconut']}],['create_order',{customer_id:'C03',items:[{item_id:'V1',qty:1},{item_id:'S1',qty:0.5},{item_id:'C1',qty:2}],when:'urgent'}]]},
+  C04:{u:'Wants <b>the same as last week</b>.',calls:[['get_customer',{customer_id:'C04'}],['create_order',{customer_id:'C04',items:[{item_id:'R2',qty:5},{item_id:'D1',qty:1},{item_id:'T1',qty:1}],when:'today'}]]},
+  C05:{u:'<b>3 Dettol soaps, 1 Colgate</b> today, <b>2 milk packets tomorrow morning</b>.',calls:[['search_inventory',{queries:['dettol soap','colgate','milk']}],['create_order',{customer_id:'C05',items:[{item_id:'P2',qty:3},{item_id:'P3',qty:1}],when:'today'}],['create_order',{customer_id:'C05',items:[{item_id:'M1',qty:2}],when:'tomorrow_morning'}]]},
+  C06:{u:'Needs <b>5 L sunflower oil</b> for a function.',calls:[['search_inventory',{queries:['sunflower oil','groundnut oil']}],['flag_for_annachi',{customer_id:'C06',note:'Kumar wants 5 L sunflower oil, only 2 L left. Order more from the supplier tonight?'}],['send_whatsapp_reply',{customer_id:'C06',text:'Kumar anna, sunflower oil 2 litre thaan irukku. Groundnut oil 8 litre irukku. Mix pannalaamaa, illa naalaiku 5 litre vaangi vekkattumaa?'}]]}
+};
+
+/* ================= SHOP HISTORY (dummy, generated the same way every time) ================= */
+const STAFF=[{id:'W1',name:'Selvi',role:'packing'},{id:'W2',name:'Raju',role:'packing'},{id:'Murugan',name:'Murugan',role:'delivery'},{id:'Selvam',name:'Selvam',role:'delivery'}];
+const ROLES={packing:'Packing',delivery:'Delivery',restocking:'Restocking',counter:'Counter',off:'Day off'};
+const HIST=(()=>{
+  let seed=20261221; const rnd=()=>{seed=(seed*1103515245+12345)%2147483648; return seed/2147483648;};
+  const pick=a=>a[Math.floor(rnd()*a.length)];
+  const extraNames=['Murali','Kavitha','Arun','Priya','Suresh','Anitha','Bala','Deepa','Ganesh','Jaya','Karthik','Mala','Mohan','Nithya','Prakash','Revathi','Sundar','Uma','Vijay','Banu','Chitra','Dinesh','Hari','Indira','Kannan','Latha','Manoj','Nalini','Raja','Saranya','Thangam','Vasanth','Yamuna','Selva'];
+  const areas=['Vadasery','Kottar','Ramanputhur','Vetturnimadam','Parvathipuram'];
+  const colors=['#E76F51','#2A9D8F','#8AB17D','#E9C46A','#F4A261','#6D597A','#457B9D','#B56576'];
+  const cust={...CUSTOMERS};
+  const inits='KSRMPVTAGN';
+  for(let i=0;i<110;i++){const id='X'+(i+1); cust[id]={id,name:extraNames[i%extraNames.length]+' '+inits[Math.floor(i/extraNames.length)%inits.length]+'.',area:areas[i%areas.length],color:colors[i%colors.length],usual:[]};}
+  const ids=Object.keys(cust); const named=Object.keys(CUSTOMERS);
+  const weightsItem=[['R1',9],['M1',10],['S1',5],['P1',5],['D1',4],['R2',4],['O1',4],['O2',2],['V1',3],['C1',4],['T1',3],['P2',2],['P3',3]];
+  const tot=weightsItem.reduce((a,[,w])=>a+w,0);
+  const pickItem=()=>{let x=rnd()*tot; for(const [id,w] of weightsItem){x-=w; if(x<=0) return id;} return 'R1';};
+  const qtyFor=id=>({R1:[1,2,5],R2:[2,5],M1:[1,2,3],S1:[0.5,1,2],D1:[0.5,1],V1:[0.5,1],C1:[1,2,3],O1:[1,2],O2:[1],T1:[1],P1:[1,2,4],P2:[1,2,3],P3:[1,2]}[id]);
+  const today=new Date(); today.setHours(12,0,0,0);
+  const orders=[]; const staffDays={}; STAFF.forEach(st=>staffDays[st.id]=[]);
+  for(let d=364; d>=1; d--){
+    const date=new Date(today); date.setDate(today.getDate()-d);
+    const m=date.getMonth(), wd=date.getDay();
+    let n=9+(wd===0?6:wd===6?3:0)+((m===9||m===10)?5:0)+(m===0?4:0)+Math.floor(rnd()*5);
+    const raju=rnd()<0.3?'restocking':'packing';
+    for(let k=0;k<n;k++){
+      const cid=rnd()<0.1?pick(named):pick(ids); const c=cust[cid];
+      let items;
+      if(c.usual&&c.usual.length&&rnd()<0.6) items=c.usual.map(([id,q])=>[id,q]);
+      else { const cnt=1+Math.floor(rnd()*4); const set={}; for(let j=0;j<cnt;j++){const id=pickItem(); set[id]=pick(qtyFor(id));} items=Object.entries(set); }
+      const total=items.reduce((a,[id,q])=>a+INVENTORY.find(x=>x.id===id).price*q,0);
+      const packer=raju==='restocking'?'W1':(rnd()<0.5?'W1':'W2');
+      const rider=['Kottar'].includes(c.area)?'Selvam':(['Parvathipuram'].includes(c.area)?(rnd()<0.5?'Selvam':'Murugan'):'Murugan');
+      orders.push({date,cid,items,total,packer,rider});
+    }
+    if(d<=10){
+      const dayOrders=orders.filter(o=>o.date.getTime()===date.getTime());
+      for(const st of STAFF){
+        const packed=dayOrders.filter(o=>o.packer===st.id).length, deliv=dayOrders.filter(o=>o.rider===st.id).length;
+        const restock=(st.id==='W2'&&raju==='restocking')?1+Math.floor(rnd()*3):(st.id==='W1'&&rnd()<0.15?1:0);
+        const off=(st.id==='Selvam'&&wd===2)||(st.id==='W1'&&d===6);
+        staffDays[st.id].push({date,packed:off?0:packed,delivered:off?0:deliv,restocked:off?0:restock,off,main:off?'off':(restock&&st.id==='W2')?'restocking':(st.role)});
+      }
+    }
+  }
+  return {cust,orders,staffDays,today};
+})();
+
+/* ================= STATE (shared across tabs) ================= */
+function fresh(){return {v:1, inv:INVENTORY.map(x=>({...x})), orders:[], jobs:[], chats:{}, alerts:[], riders:Object.fromEntries(STAFF.map(r=>[r.id,{status:'shop',orders:[]}])), seq:100, jseq:0, flash:[], roles:Object.fromEntries(STAFF.map(x=>[x.id,x.role])), tasks:[]};}
+let S;
+function load(){ try{ const j=localStorage.getItem(KEY); S=j?JSON.parse(j):fresh(); }catch(e){ S=S||fresh(); } return S; }
+function save(){ try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} }
+function mutate(fn){ load(); const r=fn(S); save(); render(); return r; }
+addEventListener('storage', e=>{ if(e.key===KEY){ load(); render(); } });
+
+/* ================= HELPERS ================= */
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const money=n=>{const v=Math.round(n*100)/100;return '₹'+v.toLocaleString('en-IN',Number.isInteger(v)?{maximumFractionDigits:0}:{minimumFractionDigits:2,maximumFractionDigits:2});};
+const qty=(q,u)=>(q===0.5&&u==='kg')?'500 g':q+' '+u+(q>1&&!['kg'].includes(u)?'s':'');
+const now=()=>new Date().toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit'});
+const av=c=>`<div class="av" style="background:${c.color}">${esc(c.name[0])}</div>`;
+const RANK={urgent:0,today_before_6pm:1,today:2,tomorrow_morning:3};
+const WHEN={urgent:'Urgent',today_before_6pm:'Before 6 pm',today:'Today evening',tomorrow_morning:'Tomorrow 7 am'};
+const inv=id=>S.inv.find(x=>x.id===id);
+const roleOf=id=>(S.roles||{})[id]||STAFF.find(x=>x.id===id)?.role||'packing';
+const nameOf=id=>STAFF.find(x=>x.id===id)?.name||id;
+const AREAS={Murugan:['Vadasery','Ramanputhur'],Selvam:['Kottar']};
+function rs(s,id){ s.riders=s.riders||{}; return s.riders[id]||(s.riders[id]={status:'shop',orders:[]}); }
+function onJob(job){ const p=STAFF.filter(x=>roleOf(x.id)===job); return p; }
+function riderFor(area){ let pool=onJob('delivery'); if(!pool.length) pool=STAFF.filter(x=>x.role==='delivery');
+  const free=pool.filter(x=>rs(S,x.id).status!=='out'); const pick=(free.length?free:pool);
+  return (pick.find(x=>(AREAS[x.id]||[]).includes(area))||pick[0]).id; }
+function packerLoad(w){return S.orders.filter(o=>o.packer===w&&o.status==='packing').length;}
+
+/* ================= THE AGENT'S TOOLS ================= */
+const TOOLS={
+  get_customer({customer_id}){const c=CUSTOMERS[customer_id]; if(!c) return {error:'No such customer'};
+    const f=l=>(l||[]).map(([id,q])=>{const x=inv(id);return {item_id:id,name:x.name,qty:q,unit:x.unit};});
+    const past=S.orders.filter(o=>o.customer_id===customer_id).slice(-3).map(o=>({order_id:o.id,items:o.lines.map(l=>({item_id:l.item_id,name:l.name,qty:l.qty}))}));
+    return {customer_id:c.id,name:c.name,area:c.area,usual_order:f(c.usual),last_week_order:f(c.last_week),recent_orders:past};},
+  search_inventory({queries}){return (queries||[]).map(q=>{const w=String(q).toLowerCase().split(/\s+/).filter(Boolean);
+    const hits=S.inv.filter(x=>{const n=x.name.toLowerCase();return w.every(t=>n.includes(t))||w.some(t=>t.length>3&&n.includes(t));});
+    return {query:q,matches:hits.map(x=>({item_id:x.id,name:x.name,price:x.price,unit:x.unit,in_stock:x.stock,shelf:x.shelf}))};});},
+  create_order({customer_id,items,when='today'}){
+    const c=CUSTOMERS[customer_id]; if(!c) return {error:'No such customer'};
+    for(const it of items||[]){const x=inv(it.item_id); if(!x) return {error:'Unknown item '+it.item_id}; if(x.stock<it.qty) return {error:`Not enough ${x.name}: only ${x.stock} ${x.unit} left`};}
+    const lines=items.map(it=>{const x=inv(it.item_id); x.stock=Math.round((x.stock-it.qty)*100)/100; S.flash.push(x.id);
+      return {item_id:x.id,name:x.name,qty:it.qty,unit:x.unit,price:x.price,amount:x.price*it.qty,shelf:x.shelf,picked:false};});
+    const o={id:'O'+(++S.seq),customer_id,name:c.name,area:c.area,lines,total:lines.reduce((a,l)=>a+l.amount,0),when:RANK[when]!=null?when:'today',time:now(),status:'packing',packer:null,rider:null};
+    if(o.when==='tomorrow_morning'){o.status='scheduled';}
+    S.orders.push(o);
+    return {order_id:o.id,total:o.total,when:WHEN[o.when],next:o.status==='scheduled'?'packed tomorrow morning':'in the packing queue; the customer gets the final bill on WhatsApp after packing'};},
+  add_stock({items}){
+    const done=[]; for(const it of items||[]){const x=inv(it.item_id); if(!x) return {error:'Unknown item '+it.item_id};}
+    for(const it of items){const x=inv(it.item_id); x.stock=Math.round((x.stock+Number(it.qty))*100)/100; S.flash.push(x.id); done.push({item_id:x.id,name:x.name,added:it.qty,unit:x.unit,now_in_stock:x.stock});}
+    (S.stockLog=S.stockLog||[]).push({time:now(),items:done}); return {updated:done};},
+  add_new_item({name,unit,price,qty,shelf}){
+    const id='N'+((S.inv.filter(x=>x.id.startsWith('N')).length)+1);
+    S.inv.push({id,name,unit:unit||'piece',price:Number(price)||0,stock:Number(qty)||0,shelf:shelf||'New shelf'}); S.flash.push(id);
+    return {item_id:id,name,now_in_stock:Number(qty)||0,price_set:Number(price)||0};},
+  flag_for_annachi({customer_id,note}){S.alerts.push({id:'A'+(S.alerts.length+1),customer_id,note,done:false}); return {ok:true};},
+  send_whatsapp_reply({customer_id,text}){(S.chats[customer_id]=S.chats[customer_id]||[]).push({from:'shop',text,time:now()}); return {sent:true};}
+};
+function describe(name,args,res){
+  switch(name){
+    case 'get_customer':{const l=(res.usual_order?.length?res.usual_order:res.last_week_order)||[];return `👤 Looked up ${esc(res.name||'')}${l.length?': '+l.map(x=>esc(x.name)+' '+qty(x.qty,x.unit)).join(', '):''}`;}
+    case 'search_inventory':return '🔎 Checked stock: '+(res||[]).map(r=>r.matches.length?r.matches.map(m=>`${esc(m.name)} ${m.in_stock} ${m.unit}`).join(', '):esc(r.query)+' not found').join(' · ');
+    case 'create_order':return res.error?'⚠️ '+esc(res.error):`🧾 Bill ${res.order_id} · ${money(res.total)} · ${esc(res.when)} · put in the packing queue`;
+    case 'add_stock':return res.error?'⚠️ '+esc(res.error):'📦 Added to stock: '+res.updated.map(u=>`${esc(u.name)} +${u.added} (now ${u.now_in_stock} ${u.unit})`).join(' · ');
+    case 'add_new_item':return `🆕 New item added: ${esc(args.name)} · ${args.qty} ${esc(args.unit||'')}${args.price?' · '+money(args.price):' · price not set'}`;
+    case 'flag_for_annachi':return '🙋 Asked Annachi: '+esc(args.note);
+    case 'send_whatsapp_reply':return '💬 Replied on WhatsApp';
+  }
+  return esc(name);
+}
+
+/* ================= AGENT RUNNER ================= */
+const SYSTEM=`You are Vetri, the AI order agent for "Annachi Kadai", a small grocery shop in Nagercoil, Tamil Nadu. Customers send WhatsApp messages in Tanglish (Tamil in English letters) or English.
+For each message: understand the order (resolve "vazhakkam"/"usual"/"last week" with get_customer), find items with search_inventory, then create_order with the right timing (urgent, today_before_6pm, today, tomorrow_morning). Packing and delivery are handled by the shop's staff from a shared queue. Do NOT reply for a normal order: once it is packed the shop automatically sends the customer the packed items and final bill. Use send_whatsapp_reply only when you must ask the customer something (unclear item, not enough stock) or the message is not an order.
+Words: paal = milk, thengai = coconut, arai kilo = 500 g, saayangaalam = evening, naalaiku kaalaila = tomorrow morning, arisi = rice, sakkarai = sugar, ennai = oil.
+Rules: never invent items or prices. If stock is short, do not create the order; flag_for_annachi and ask the customer what they prefer, suggesting an in-stock alternative. Separate orders for different days. Replies under 30 words. If the message is not an order (a question, a greeting), just reply helpfully. Before your first tool call, write one short sentence describing what the customer wants. End with one short English line for Annachi.`;
+const SCHEMAS=[
+  {name:'get_customer',description:"Customer profile: area, usual order, last week's order, recent orders.",parameters:{type:'object',properties:{customer_id:{type:'string'}},required:['customer_id']}},
+  {name:'search_inventory',description:'Search the stock database by simple English item names. Returns item ids, prices, stock and shelf.',parameters:{type:'object',properties:{queries:{type:'array',items:{type:'string'}}},required:['queries']}},
+  {name:'create_order',description:'Create the bill, reserve stock and put it in the packing queue. Whoever is free packs it; the shop then sends the customer the final bill automatically. qty is in the item unit; 500 g = 0.5.',parameters:{type:'object',properties:{customer_id:{type:'string'},items:{type:'array',items:{type:'object',properties:{item_id:{type:'string'},qty:{type:'number'}},required:['item_id','qty']}},when:{type:'string',enum:['urgent','today_before_6pm','today','tomorrow_morning']}},required:['customer_id','items','when']}},
+  {name:'flag_for_annachi',description:'Ask Annachi to decide something (stock shortage, reorder, unclear order).',parameters:{type:'object',properties:{customer_id:{type:'string'},note:{type:'string'}},required:['customer_id','note']}},
+  {name:'send_whatsapp_reply',description:'Send a short, friendly WhatsApp reply in Tanglish to the customer.',parameters:{type:'object',properties:{customer_id:{type:'string'},text:{type:'string'}},required:['customer_id','text']}}
+];
+const SYSTEM_STOCK=`You are Vetri, the AI agent of "Annachi Kadai", a grocery shop in Nagercoil. A shop worker is telling you about new stock that just arrived (Tanglish or English).
+Use search_inventory to find each item, convert the amount into the item's unit (sunflower oil is sold in 1 L bottles, so 20 litres = 20 bottles; soap in pieces; rice in kg), then call add_stock once with all items. If an item is not in the stock list, call add_new_item (leave price 0 if the worker didn't say it, and say so). If something is unclear, ask in your final line. Before your first tool call, write one short sentence of what arrived. End with one short line for Annachi summarising the update.`;
+const SCHEMAS_STOCK=[SCHEMAS[1],
+  {name:'add_stock',description:'Increase stock for existing items. qty in the item unit.',parameters:{type:'object',properties:{items:{type:'array',items:{type:'object',properties:{item_id:{type:'string'},qty:{type:'number'}},required:['item_id','qty']}}},required:['items']}},
+  {name:'add_new_item',description:'Add a brand-new item to the stock list.',parameters:{type:'object',properties:{name:{type:'string'},unit:{type:'string'},price:{type:'number'},qty:{type:'number'},shelf:{type:'string'}},required:['name','unit','qty']}}];
+const STOCK_SAMPLE='Vetri, inniku new stock vandhuchu: 10 kg ponni rice, 20 litre sunflower oil, Lifebuoy soap 2 box (48 piece). Record pannidu.';
+const STOCK_REPLAY={u:'New stock arrived: <b>10 kg ponni rice, 20 L sunflower oil, 48 Lifebuoy soaps</b>.',calls:[['search_inventory',{queries:['ponni rice','sunflower oil','lifebuoy soap']}],['add_stock',{items:[{item_id:'R1',qty:10},{item_id:'O1',qty:20},{item_id:'P1',qty:48}]}]],summary:'Stock updated: rice, sunflower oil (now enough for Kumar\'s 5 L) and soap.'};
+let LIVE=false;
+fetch('/api/health').then(r=>r.ok?r.json():null).then(j=>{LIVE=!!(j&&j.ok);renderBadge();}).catch(()=>renderBadge());
+function renderBadge(){const b=$('liveBadge'); b.textContent=LIVE?'Vetri AI: live · Gemini on Vertex AI':'Vetri AI: replay (samples only)'; b.className='badge'+(LIVE?' live':'');}
+const MODEL='gemini-3.8-flash';
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+function jobStep(jid,html,patch){mutate(s=>{const j=s.jobs.find(x=>x.id===jid); if(!j) return; if(html) j.steps.push(html); if(patch) Object.assign(j,patch);});}
+async function gemini(contents,sys=SYSTEM,schemas=SCHEMAS){
+  const r=await fetch('/api/vertex/'+MODEL,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({systemInstruction:{parts:[{text:sys}]},tools:[{functionDeclarations:schemas}],contents})});
+  if(!r.ok) throw new Error('AI error '+r.status+': '+(await r.text()).slice(0,200));
+  const j=await r.json(); const c=j.candidates?.[0]?.content; if(!c) throw new Error('AI gave no answer'); return c;
+}
+function runTool(jid,name,args){
+  let res; mutate(s=>{res=TOOLS[name]?TOOLS[name](args||{}):{error:'unknown tool'}; const j=s.jobs.find(x=>x.id===jid);
+    if(j){ j.steps.push(describe(name,args||{},res)); if(name==='create_order'&&res.order_id) j.orders.push(res.order_id); if(name==='flag_for_annachi') j.status='need'; }});
+  return res;
+}
+async function handleMessage(cid,text){
+  if(confirmReply(cid,text)) return;
+  const jid=mutate(s=>{const id='J'+(++s.jseq); (s.chats[cid]=s.chats[cid]||[]).push({from:'customer',text,time:now()});
+    s.jobs.push({id,customer_id:cid,text,time:now(),status:'work',understood:'',steps:[],orders:[],summary:''}); return id;});
+  try{
+    if(LIVE){
+      const c=CUSTOMERS[cid]; const contents=[{role:'user',parts:[{text:`WhatsApp message at ${now()} from customer_id ${cid} (${c.name}, ${c.area}):\n${text}`}]}];
+      let final='';
+      for(let t=0;t<10;t++){
+        const out=await gemini(contents); contents.push({role:'model',parts:out.parts||[]});
+        const calls=(out.parts||[]).filter(p=>p.functionCall); const txt=(out.parts||[]).filter(p=>p.text&&!p.thought).map(p=>p.text.trim()).filter(Boolean).join(' ');
+        if(!calls.length){final=txt;break;}
+        if(txt) jobStep(jid,null,{understood:esc(txt)});
+        const resp=[]; for(const p of calls){const {name,args}=p.functionCall; const r=runTool(jid,name,args); resp.push({functionResponse:{name,response:{result:r}}}); await sleep(250);}
+        contents.push({role:'user',parts:resp});
+      }
+      jobStep(jid,null,{summary:esc(final)});
+    } else {
+      const plan=REPLAY[cid]; const sample=SAMPLES[cid]&&text.trim()===SAMPLES[cid];
+      if(!plan||!sample){ jobStep(jid,'⚠️ Live AI is not connected, so only the sample messages work here. Start the demo with "Start demo" to use Gemini.',{status:'need'}); return; }
+      await sleep(900); jobStep(jid,null,{understood:plan.u});
+      for(const [name,args] of plan.calls){await sleep(900); runTool(jid,name,JSON.parse(JSON.stringify(args)));}
+    }
+    mutate(s=>{const j=s.jobs.find(x=>x.id===jid); if(j&&j.status==='work') j.status=j.orders.length?'ok':'ok';});
+  }catch(e){ jobStep(jid,'⚠️ '+esc(e.message),{status:'need'}); }
+}
+
+async function handleStock(wid,text){
+  const wname=nameOf(wid);
+  const jid=mutate(s=>{const id='J'+(++s.jseq); s.jobs.push({id,kind:'stock',worker:wname,text,time:now(),status:'work',understood:'',steps:[],orders:[],summary:''}); return id;});
+  try{
+    if(LIVE){
+      const contents=[{role:'user',parts:[{text:`Stock note from worker ${wname} at ${now()}:\n${text}`}]}]; let final='';
+      for(let t=0;t<8;t++){
+        const out=await gemini(contents,SYSTEM_STOCK,SCHEMAS_STOCK); contents.push({role:'model',parts:out.parts||[]});
+        const calls=(out.parts||[]).filter(p=>p.functionCall); const txt=(out.parts||[]).filter(p=>p.text&&!p.thought).map(p=>p.text.trim()).filter(Boolean).join(' ');
+        if(!calls.length){final=txt;break;}
+        if(txt) jobStep(jid,null,{understood:esc(txt)});
+        const resp=[]; for(const p of calls){const {name,args}=p.functionCall; const r=runTool(jid,name,args); resp.push({functionResponse:{name,response:{result:r}}}); await sleep(250);}
+        contents.push({role:'user',parts:resp});
+      }
+      jobStep(jid,null,{summary:esc(final),status:'ok'});
+    } else {
+      if(text.trim()!==STOCK_SAMPLE){ jobStep(jid,'⚠️ Live AI is not connected, so only the sample stock note works here.',{status:'need'}); return; }
+      await sleep(900); jobStep(jid,null,{understood:STOCK_REPLAY.u});
+      for(const [name,args] of STOCK_REPLAY.calls){await sleep(900); runTool(jid,name,JSON.parse(JSON.stringify(args)));}
+      jobStep(jid,null,{summary:STOCK_REPLAY.summary,status:'ok'});
+    }
+  }catch(e){ jobStep(jid,'⚠️ '+esc(e.message),{status:'need'}); }
+}
+
+/* ================= ACTIONS ================= */
+function pickToggle(oid,i){mutate(s=>{const o=s.orders.find(x=>x.id===oid); if(o) o.lines[i].picked=!o.lines[i].picked;});}
+function chat(s,cid,text){ (s.chats[cid]=s.chats[cid]||[]).push({from:'shop',text,time:now()}); }
+function jobNote(s,cid,txt){ const j=s.jobs.slice().reverse().find(x=>x.customer_id===cid&&x.kind!=='stock'); if(j) j.steps.push(txt); }
+const firstName=o=>(CUSTOMERS[o.customer_id]?.name||o.name);
+const lineTxt=l=>`${l.name} ${qty(l.qty,l.unit)}`;
+function takeToPack(oid){mutate(s=>{const o=s.orders.find(x=>x.id===oid); if(o&&o.status==='packing'&&!o.taken){o.taken=true; o.takenAt=now();}});}
+// tap cycles: not done → packed ✓ → not on shelf ✗
+function pickToggle(oid,i){mutate(s=>{const o=s.orders.find(x=>x.id===oid); if(!o) return; const l=o.lines[i];
+  if(!l.picked&&!l.na) l.picked=true; else if(l.picked){l.picked=false; l.na=true;} else l.na=false;});}
+/* Packing done → Vetri tells the customer exactly what was packed, and asks if something was missing */
+function markReady(oid){mutate(s=>{const o=s.orders.find(x=>x.id===oid); if(!o) return;
+  const have=o.lines.filter(l=>!l.na), miss=o.lines.filter(l=>l.na); o.total=have.reduce((a,l)=>a+l.amount,0); o.packedAt=now();
+  for(const l of miss){const x=s.inv.find(i=>i.id===l.item_id); if(x){x.stock=0; s.flash.push(x.id);} }
+  if(miss.length) jobNote(s,o.customer_id,`⚠️ Not on the shelf: ${miss.map(l=>esc(l.name)).join(', ')} · Vetri set stock to 0`);
+  const nm=firstName(o);
+  if(!miss.length){ o.status='ready';
+    chat(s,o.customer_id,`${nm}, unga order pack aayiduchu ✅\n${have.map(lineTxt).join('\n')}\nBill ${money(o.total)}. Seekiram veetuku varum 🛵`);
+    jobNote(s,o.customer_id,`💬 Packed. Vetri sent ${esc(nm)} the bill (${money(o.total)})`); }
+  else if(!have.length){ o.status='cancelled';
+    chat(s,o.customer_id,`${nm}, sorry 🙏 ${miss.map(l=>l.name).join(', ')} inniku kadaila illa. Vandha udane solrom.`);
+    jobNote(s,o.customer_id,`💬 Nothing available. Vetri told ${esc(nm)}`); }
+  else { o.status='confirm';
+    chat(s,o.customer_id,`${nm}, ${miss.map(l=>l.name).join(', ')} inniku illa 🙏\nMatha ellaam pack aayiduchu:\n${have.map(lineTxt).join('\n')}\nBill ${money(o.total)}. Anuppalaamaa?`);
+    jobNote(s,o.customer_id,`💬 Vetri asked ${esc(nm)}: ${miss.map(l=>esc(l.name)).join(', ')} missing, send the rest for ${money(o.total)}?`); }
+});}
+function takeDelivery(oid){mutate(s=>{const o=s.orders.find(x=>x.id===oid); if(!o||o.status!=='ready') return; o.status='out'; o.outAt=now();
+  chat(s,o.customer_id,`Unga order kelambiduchu 🛵 ${money(o.total)} ready-aa vechikonga.`); jobNote(s,o.customer_id,'🛵 Out for delivery');});}
+/* customer's answer to "send the rest?" — handled without needing the AI */
+const YES=/\b(ok|okay|sari|seri|yes|anuppu|anupp|podunga|send|fine|parava(i)?illa)\b/i, NO=/\b(no|vendam|venaam|cancel|illa venaam|stop)\b/i;
+function confirmReply(cid,text){ load(); const o=S.orders.find(x=>x.customer_id===cid&&x.status==='confirm'); if(!o) return false;
+  const yes=YES.test(text)&&!NO.test(text), no=NO.test(text); if(!yes&&!no) return false;
+  mutate(s=>{const q=s.orders.find(x=>x.id===o.id); (s.chats[cid]=s.chats[cid]||[]).push({from:'customer',text,time:now()});
+    if(yes){ q.status='ready'; chat(s,cid,`Sari! Anuppurom. Bill ${money(q.total)} 🛵`); jobNote(s,cid,`💬 ${esc(q.name)} said yes. Sent to the delivery queue`); }
+    else { q.status='cancelled'; for(const l of q.lines.filter(l=>!l.na)){const x=s.inv.find(i=>i.id===l.item_id); if(x){x.stock=Math.round((x.stock+l.qty)*100)/100; s.flash.push(x.id);} }
+      chat(s,cid,'Sari, cancel panniten. Vera edhaavadhu venumna sollunga 🙏'); jobNote(s,cid,`💬 ${esc(q.name)} said no. Order cancelled, items back in stock`); } });
+  return true; }
+function doDispatch(s,o,rider){ o.status='out'; o.rider=rider; rs(s,rider).status='out'; rs(s,rider).orders.push(o.id);
+  (s.chats[o.customer_id]=s.chats[o.customer_id]||[]).push({from:'shop',text:`${nameOf(rider)} is on the way with your order (${money(o.total)}). 🛵`,time:now()}); }
+function dispatch(oid,rider){mutate(s=>{const o=s.orders.find(x=>x.id===oid); if(o) doDispatch(s,o,rider);});}
+/* Vetri runs the floor: every packed order goes out with a free delivery person, no clicks.
+   If nobody on delivery is free, Vetri moves an idle packer to delivery. Annachi's dropdown is only an override. */
+function vetriNote(s,cid,txt){ const j=s.jobs.slice().reverse().find(x=>x.customer_id===cid); if(j) j.steps.push(txt); }
+function autoAssign(s){ if(!s||!s.orders) return; s.moved=s.moved||{};
+  const packingQ=id=>s.orders.some(q=>q.status==='packing'&&q.packer===id);
+  // someone Vetri borrowed for delivery goes back to packing once they're back at the shop
+  for(const id of Object.keys(s.moved)){ if(rs(s,id).status!=='out'){ s.roles[id]=s.moved[id]; delete s.moved[id]; } }
+  let ready=s.orders.filter(o=>o.status==='ready').sort((a,b)=>RANK[a.when]-RANK[b.when]);
+  while(ready.length){ const o=ready[0];
+    let pool=STAFF.filter(x=>roleOf(x.id)==='delivery'&&rs(s,x.id).status!=='out');
+    if(!pool.length){ const packers=STAFF.filter(x=>roleOf(x.id)==='packing');
+      const idle=packers.find(x=>!packingQ(x.id));
+      // borrow an idle packer only if someone else stays on packing
+      if(idle&&packers.length>1){ s.moved[idle.id]='packing'; s.roles[idle.id]='delivery'; pool=[idle]; vetriNote(s,o.customer_id,`🔄 Vetri sent ${idle.name} out on delivery (packing was free, no rider at shop)`); } }
+    if(!pool.length) break;
+    const r=(pool.find(x=>(AREAS[x.id]||[]).includes(o.area))||pool[0]).id;
+    // take every waiting order for the same area in one trip
+    const trip=ready.filter(q=>q.area===o.area);
+    for(const q of trip){ doDispatch(s,q,r); vetriNote(s,q.customer_id,`🛵 Vetri sent it with ${nameOf(r)}${trip.length>1?` (${trip.length} ${esc(o.area)} orders in one trip)`:''}`); }
+    ready=ready.filter(q=>!trip.includes(q));
+  } }
+function riderBack(rider){mutate(s=>{for(const oid of rs(s,rider).orders){const o=s.orders.find(x=>x.id===oid); if(o&&o.status==='out'){o.status='delivered';
+    (s.chats[o.customer_id]=s.chats[o.customer_id]||[]).push({from:'shop',text:'Delivered ✓ Nandri! 🙏',time:now()});}}
+  s.riders[rider]={status:'shop',orders:[]};});}
+function alertDone(aid){mutate(s=>{const a=s.alerts.find(x=>x.id===aid); if(a) a.done=true; const j=s.jobs.find(x=>x.customer_id===a?.customer_id&&x.status==='need'); if(j) j.status='ok';});}
+/* demo controls live on control.html; they send commands through localStorage */
+async function rush(){ for(const cid of Object.keys(SAMPLES)){ handleMessage(cid,SAMPLES[cid]); await sleep(LIVE?2500:1600);} }
+addEventListener('storage',e=>{ if(e.key!=='annachi-cmd'||!e.newValue) return;
+  let c; try{c=JSON.parse(e.newValue);}catch(_){return;}
+  if(view()!=='shop') return;
+  if(localStorage.getItem('annachi-cmd-done')===String(c.t)) return;
+  localStorage.setItem('annachi-cmd-done',String(c.t));
+  if(c.cmd==='rush') rush();
+  if(c.cmd==='one'&&SAMPLES[c.cid]) handleMessage(c.cid,SAMPLES[c.cid]);
+});
+addEventListener('storage',e=>{ if(e.key==='annachi-shop-v1'&&e.newValue===null){ S=fresh(); render(); } });
+
+/* ================= RENDER: SHOP ================= */
+function renderShop(){
+  const jobs=S.jobs.slice().reverse();
+  $('nIn').textContent=jobs.length;
+  $('jobs').innerHTML=jobs.length?jobs.map(j=>{const c=j.kind==='stock'?{name:'Stock arrived · from '+j.worker,area:'Back door',color:'#8A4A12'}:CUSTOMERS[j.customer_id];
+    const chip=j.status==='work'?'<span class="chip c-work">AI working…</span>':j.status==='need'?'<span class="chip c-need">Needs Annachi</span>':'<span class="chip c-ok">Handled ✓</span>';
+    const alert=S.alerts.find(a=>a.customer_id===j.customer_id&&!a.done);
+    const steps=j.status==='work'?j.steps.slice(-4):j.steps.filter(x=>/^(🧾|⚠️|🙋|📦|🆕|🛵|💬)/u.test(x));
+    return `<div class="job ${j.status==='need'?'need':''}"><div class="top">${av(c)}<div><div class="nm">${esc(c.name)}</div><div class="ar">${esc(c.area)} · ${esc(j.time)}</div></div>${chip}</div>
+      <div class="msg">"${esc(j.text)}"</div>${j.understood?`<div class="un"><b>Vetri understood:</b> ${j.understood}</div>`:''}
+      ${steps.length?`<div class="steps">${steps.map(x=>`<div>${x}</div>`).join('')}</div>`:''}
+      ${alert?`<div class="act"><button class="btn t" data-alert="${alert.id}">Okay, I'll handle it</button></div>`:''}</div>`;}).join(''):'<div class="empty">No messages yet. WhatsApp orders will show up here.</div>';
+  // packing queue
+  const byRank=(a,b)=>RANK[a.when]-RANK[b.when];
+  const pq=S.orders.filter(o=>o.status==='packing').sort(byRank), cf=S.orders.filter(o=>o.status==='confirm'), sched=S.orders.filter(o=>o.status==='scheduled');
+  $('nPack').textContent=pq.length;
+  const oc=(o,extra)=>`<div class="mini ${o.when==='urgent'?'urg':''}"><b>${esc(o.name)}</b> · ${o.id}<div class="r"><span>${extra}</span><span>${money(o.total)}</span></div></div>`;
+  $('workers').innerHTML=(pq.length?pq.map(o=>oc(o,o.taken?`Being packed · ${o.lines.filter(l=>l.picked||l.na).length}/${o.lines.length} done`:`${o.lines.length} items · ${WHEN[o.when]} · waiting`)).join(''):'<div class="empty">Nothing to pack. Vetri adds bills here as WhatsApp orders come in. Whoever is free takes the next one.</div>')
+    +(cf.length?`<div class="sub" style="margin:10px 0 6px">Waiting for the customer's answer</div>`+cf.map(o=>oc(o,'Something was missing · Vetri asked them')).join(''):'')
+    +(sched.length?`<div class="sub" style="margin:10px 0 6px">Pack tomorrow morning</div>`+sched.map(o=>oc(o,WHEN[o.when])).join(''):'');
+  // delivery queue
+  const dq=S.orders.filter(o=>o.status==='ready').sort(byRank), out=S.orders.filter(o=>o.status==='out');
+  $('nReady').textContent=dq.length;
+  $('readyList').innerHTML=(dq.length?dq.map(o=>oc(o,`${esc(o.area)} · packed, waiting to go`)).join(''):'<div class="empty">Packed orders wait here. Whoever is free to deliver takes the next one.</div>')
+    +(out.length?`<div class="sub" style="margin:10px 0 6px">On the way</div>`+out.map(o=>oc(o,`${esc(o.area)} · 🛵 left ${o.outAt||''}`)).join(''):'');
+  // stock
+  const fl=new Set(S.flash||[]);
+  $('stock').innerHTML=`<table><thead><tr><th>Item</th><th>Shelf</th><th class="num">In stock</th></tr></thead><tbody>${S.inv.map(x=>`<tr class="${fl.has(x.id)?'flash':''}"><td>${esc(x.name)}</td><td>${esc(x.shelf)}</td><td class="num ${x.stock<=3?'low':''}">${x.stock} ${x.unit}</td></tr>`).join('')}</tbody></table>`;
+  const billed=S.orders; $('tBills').textContent=money(billed.reduce((a,o)=>a+o.total,0)); $('tOrders').textContent=billed.length; $('tDel').textContent=billed.filter(o=>o.status==='delivered').length;
+}
+
+/* ================= RENDER: CUSTOMER ================= */
+let curC='C01', waiting=false;
+function renderCustomer(){
+  $('clist').innerHTML=Object.values(CUSTOMERS).map(c=>{const last=(S.chats[c.id]||[]).slice(-1)[0];
+    return `<div class="ci ${c.id===curC?'on':''}" data-c="${c.id}">${av(c)}<div><div class="nm">${esc(c.name)}</div><div class="ar">${last?esc(last.text).slice(0,38)+'…':esc(c.area)}</div></div></div>`;}).join('');
+  const c=CUSTOMERS[curC]; const msgs=S.chats[curC]||[];
+  const job=S.jobs.slice().reverse().find(j=>j.customer_id===curC);
+  $('chat').innerHTML=`<div style="text-align:center;font-size:11.5px;color:#7c8b84;margin-bottom:4px">You are chatting as <b>${esc(c.name)}</b> (${esc(c.area)})</div>`+
+    msgs.map(m=>`<div class="b ${m.from==='customer'?'me':'them'}">${esc(m.text)}<small>${esc(m.time)}</small></div>`).join('')+
+    (job&&job.status==='work'?'<div class="typing">Vetri is replying…</div>':'');
+  $('chat').scrollTop=$('chat').scrollHeight;
+  $('waStatus').textContent=job&&job.status==='work'?'typing…':'online';
+  if($('quick')) $('quick').innerHTML=`<div class="hint">Tap a sample, or type your own order in the phone. ${LIVE?'Gemini understands any message.':'Without live AI, only these samples work.'}</div>`+
+    Object.entries(SAMPLES).map(([id,t])=>`<button data-sample="${id}"><b>${esc(CUSTOMERS[id].name)}:</b> ${esc(t)}</button>`).join('');
+}
+
+/* ================= RENDER: WORKER ================= */
+function renderWorker(){
+  const byRank=(a,b)=>RANK[a.when]-RANK[b.when];
+  const waiting=S.orders.filter(o=>o.status==='packing'&&!o.taken).sort(byRank), mine=S.orders.filter(o=>o.status==='packing'&&o.taken).sort(byRank);
+  if(!mine.length){ const n=waiting[0];
+    $('pack').innerHTML=n?`<div class="pk"><div class="who">Next: ${esc(n.name)} ${n.when==='urgent'?'<span class="chip c-urg">Urgent</span>':''}</div><div class="meta">${n.id} · ${n.lines.length} items · ${WHEN[n.when]}</div>
+      <button class="bigbtn" data-take="${n.id}">I'll pack this</button></div>`:'<div class="pk"><div class="who">Nothing to pack</div><div class="meta">New bills from Vetri show up here. Whoever is free picks the next one.</div></div>';}
+  else $('pack').innerHTML=mine.map(o=>{const all=o.lines.every(l=>l.picked||l.na);
+    return `<div class="pk"><div class="who">${esc(o.name)} ${o.when==='urgent'?'<span class="chip c-urg">Urgent</span>':''}</div>
+      <div class="meta">${o.id} · ${esc(o.area)} · ${WHEN[o.when]} · tap once = packed ✓, tap again = not on the shelf ✗</div>
+      ${o.lines.map((l,i)=>`<div class="pick ${l.picked?'done':''} ${l.na?'na':''}" data-pick="${o.id}" data-i="${i}"><div class="box">${l.picked?'✓':l.na?'✗':''}</div><div>${esc(l.name)}${l.na?' <small style="color:#B42318">not on shelf</small>':''}</div><span class="sh">${esc(l.shelf)}</span><div class="q">${qty(l.qty,l.unit)}</div></div>`).join('')}
+      <button class="bigbtn" data-ready="${o.id}" ${all?'':'disabled'}>Done packing</button></div>`;}).join('');
+  $('queue').innerHTML=waiting.slice(mine.length?0:1).map(o=>`<div class="mini ${o.when==='urgent'?'urg':''}"><b>${esc(o.name)}</b> · ${o.id}<div class="r"><span>${o.lines.length} items · ${WHEN[o.when]}</span><span>${money(o.total)}</span></div></div>`).join('')||'<div class="empty">Nothing else waiting.</div>';
+}
+
+/* ================= RENDER: OWNER ================= */
+const MONTHS=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const ago=n=>{const d=new Date(HIST.today); d.setDate(d.getDate()-n); return d;};
+function agg(){
+  const year=HIST.orders, last30=year.filter(o=>o.date>=ago(30)), prev30=year.filter(o=>o.date>=ago(60)&&o.date<ago(30));
+  const sum=a=>a.reduce((x,o)=>x+o.total,0);
+  const months=[]; for(let i=11;i>=0;i--){const d=new Date(HIST.today); d.setDate(1); d.setMonth(d.getMonth()-i); const os=year.filter(o=>o.date.getMonth()===d.getMonth()&&o.date.getFullYear()===d.getFullYear()); months.push({m:MONTHS[d.getMonth()],v:sum(os),n:os.length});}
+  const byItem=(os)=>{const t={}; for(const o of os) for(const [id,q] of o.items){const x=INVENTORY.find(i=>i.id===id); t[id]=t[id]||{id,name:x.name,unit:x.unit,qty:0,rev:0}; t[id].qty+=q; t[id].rev+=x.price*q;} return Object.values(t).sort((a,b)=>b.rev-a.rev);};
+  const byCust={}; for(const o of year){const c=byCust[o.cid]=byCust[o.cid]||{cid:o.cid,n:0,v:0,last:o.date,items:{}}; c.n++; c.v+=o.total; if(o.date>c.last) c.last=o.date; for(const [id] of o.items) c.items[id]=(c.items[id]||0)+1;}
+  return {year,last30,prev30,sum,months,byItem,custs:Object.values(byCust).sort((a,b)=>b.v-a.v)};
+}
+let AG=null, curCust=null;
+function renderOwner(){
+  AG=AG||agg(); const A=AG;
+  const live=S.orders.reduce((a,o)=>a+o.total,0);
+  const g=Math.round((A.sum(A.last30)/A.sum(A.prev30)-1)*100);
+  $('kpis').innerHTML=[['Sales · 12 months',money(Math.round(A.sum(A.year))),''],['Last 30 days',money(Math.round(A.sum(A.last30))),`<span style="color:${g>=0?'var(--green)':'var(--red)'}">${g>=0?'▲':'▼'} ${Math.abs(g)}% vs month before</span>`],['Customers',Object.keys(HIST.cust).length,A.custs.filter(c=>c.last>=ago(30)).length+' active this month'],['Today so far',money(live),S.orders.length+' orders']]
+    .map(([a,b,c])=>`<div class="kpi"><small>${a}</small><b>${b}</b><br><i>${c}</i></div>`).join('');
+  const mx=Math.max(...A.months.map(m=>m.v));
+  $('monthBars').innerHTML=A.months.map((m,i)=>`<div class="${i===11?'hi':''}" style="height:${Math.round(m.v/mx*100)}%" title="${m.m}: ${money(m.v)}"><em>${Math.round(m.v/1000)}k</em><span>${m.m}${i===11?'*':''}</span></div>`).join('');
+  const top=A.byItem(A.last30).slice(0,6), tm=top[0].rev;
+  $('topItems').innerHTML=top.map(t=>`<div class="hbar"><span>${esc(t.name)}</span><div class="t"><i style="width:${Math.round(t.rev/tm*100)}%"></i></div><span class="v">${money(Math.round(t.rev))}</span></div>`).join('');
+  $('askChips').innerHTML=OWNER_QS.map((q,i)=>`<button data-ask="${i}">${esc(q)}</button>`).join('');
+  $('nCust').textContent=A.custs.length;
+  $('custList').innerHTML=A.custs.map(c=>{const cu=HIST.cust[c.cid];return `<div class="cust ${curCust===c.cid?'on':''}" data-cust="${c.cid}">${av(cu)}<div><div class="nm">${esc(cu.name)}</div><div class="ar">${esc(cu.area)}</div></div><span class="num">${c.n}</span><span class="num">${money(Math.round(c.v))}</span></div>`;}).join('');
+  if(curCust){const c=A.custs.find(x=>x.cid===curCust), cu=HIST.cust[curCust];
+    const fav=Object.entries(c.items).sort((a,b)=>b[1]-a[1]).slice(0,4).map(([id,n])=>`${esc(INVENTORY.find(x=>x.id===id).name)} (${n}×)`).join(', ');
+    const recent=HIST.orders.filter(o=>o.cid===curCust).slice(-4).reverse();
+    $('custProf').innerHTML=`<div class="prof" style="margin-top:0"><h4>${esc(cu.name)} · ${esc(cu.area)}</h4>${c.n} orders this year · ${money(Math.round(c.v))} · avg ${money(Math.round(c.v/c.n))}<br>Last order: ${c.last.toLocaleDateString('en-IN',{day:'numeric',month:'short'})}<br><b>Buys most:</b> ${fav}${cu.usual&&cu.usual.length?`<br><b>Usual order:</b> ${cu.usual.map(([id,q])=>esc(INVENTORY.find(x=>x.id===id).name)+' '+q).join(', ')}`:''}<br><b>Recent:</b><br>${recent.map(o=>`${o.date.toLocaleDateString('en-IN',{day:'numeric',month:'short'})} · ${o.items.map(([id,q])=>esc(INVENTORY.find(x=>x.id===id).name)+' '+q).join(', ')} · ${money(o.total)}`).join('<br>')}</div>`;}
+  else $('custProf').innerHTML='<div class="empty">Tap a customer to see their profile.</div>';
+  const roles=S.roles||{};
+  $('staffList').innerHTML=STAFF.map(st=>{
+    const role=roles[st.id]||st.role;
+    const now= role==='delivery' ? (rs(S,st.id).status==='out'?`On delivery · ${rs(S,st.id).orders.length} order${rs(S,st.id).orders.length>1?'s':''}`:'At shop') : (()=>{const q=S.orders.filter(o=>o.status==='packing'&&o.packer===st.id); return role!=='packing'?ROLES[role]:q.length?`Packing ${esc(q[0].name)}'s order${q.length>1?` (+${q.length-1} waiting)`:''}`:'Free';})();
+    const days=HIST.staffDays[st.id].map(d=>{const cls=d.off?'off':d.main==='restocking'?'rs':st.role==='delivery'?'dl':'pk'; const val=d.off?'—':d.main==='restocking'?d.restocked:st.role==='delivery'?d.delivered:d.packed; const lbl=d.off?'off':d.main==='restocking'?'R':st.role==='delivery'?'D':'P';
+      return `<div class="day ${cls}" title="${d.date.toDateString()}">${d.date.getDate()}<b>${val}</b>${lbl}</div>`;}).join('');
+    const tasks=(S.tasks||[]).filter(t=>t.to===st.id&&!t.done);
+    return `<div class="staff"><div class="wt">${st.role==='delivery'?'🛵':'🧺'} ${st.name}<select data-role="${st.id}">${Object.entries(ROLES).map(([k,v])=>`<option value="${k}" ${k===role?'selected':''}>${v}</option>`).join('')}</select></div>
+      <div class="now">Right now: <b style="color:var(--ink)">${now}</b></div><div class="days">${days}</div>
+      ${tasks.map(t=>`<div class="tasknote">📌 ${esc(t.text)} <small style="color:var(--muted)">· ${t.time}</small></div>`).join('')}
+      <div class="task"><input id="task-${st.id}" placeholder="Give ${st.name} a task…"><button class="btn o" data-task="${st.id}">Assign</button></div></div>`;}).join('');
+}
+const OWNER_QS=['What sold the most last month?','Who are my top 5 customers this year?','Who worked the most in the last 10 days?','Which items are running low?'];
+function ownerAnswerLocal(i){
+  const A=AG||agg();
+  if(i===0){const t=A.byItem(A.last30).slice(0,3); return `In the last 30 days your best seller was <b>${esc(t[0].name)}</b>: ${t[0].qty} ${t[0].unit} sold, ${money(Math.round(t[0].rev))}. Then ${esc(t[1].name)} (${money(Math.round(t[1].rev))}) and ${esc(t[2].name)} (${money(Math.round(t[2].rev))}).`;}
+  if(i===1){return 'Your top 5 customers this year: '+A.custs.slice(0,5).map((c,k)=>`<b>${esc(HIST.cust[c.cid].name)}</b> ${money(Math.round(c.v))} (${c.n} orders)`).join(', ')+'.';}
+  if(i===2){const rows=STAFF.map(st=>{const d=HIST.staffDays[st.id]; return {n:st.name,p:d.reduce((a,x)=>a+x.packed,0),dl:d.reduce((a,x)=>a+x.delivered,0),r:d.reduce((a,x)=>a+x.restocked,0),off:d.filter(x=>x.off).length};});
+    return 'Last 10 days: '+rows.map(x=>`<b>${x.n}</b> ${x.p?x.p+' packed':''}${x.dl?x.dl+' delivered':''}${x.r?`, ${x.r} restocking jobs`:''}${x.off?`, ${x.off} day off`:''}`).join(' · ')+'.';}
+  const low=S.inv.filter(x=>x.stock<=Math.max(3,0)).concat(S.inv.filter(x=>x.stock>3&&x.stock<=6)); return low.length?'Running low: '+low.map(x=>`<b>${esc(x.name)}</b> (${x.stock} ${x.unit})`).join(', ')+'. Sunflower oil sells about '+Math.round((A.byItem(A.last30).find(t=>t.id==='O1')||{qty:0}).qty/4)+' bottles a week, so reorder it first.':'Nothing is running low.';
+}
+async function ownerAsk(q, idx){
+  $('answer').innerHTML='<div class="answer">Vetri is looking through your shop data…</div>';
+  if(!LIVE){ await sleep(700); $('answer').innerHTML=`<div class="answer">${idx!=null?ownerAnswerLocal(idx):'Live AI is not connected, so only the sample questions work here.'}</div>`; return; }
+  const A=AG||agg();
+  const ctx={monthly_sales:A.months.map(m=>({month:m.m,sales:Math.round(m.v),orders:m.n})),top_items_last_30_days:A.byItem(A.last30).map(t=>({item:t.name,qty:t.qty,unit:t.unit,revenue:Math.round(t.rev)})),
+    top_items_year:A.byItem(A.year).slice(0,8).map(t=>({item:t.name,revenue:Math.round(t.rev)})),
+    customers:A.custs.slice(0,25).map(c=>({name:HIST.cust[c.cid].name,area:HIST.cust[c.cid].area,orders:c.n,spent:Math.round(c.v),last_order:c.last.toDateString()})),
+    staff_last_10_days:STAFF.map(st=>({name:st.name,usual_role:st.role,today_role:(S.roles||{})[st.id],days:HIST.staffDays[st.id].map(d=>({date:d.date.toDateString(),packed:d.packed,delivered:d.delivered,restocking_jobs:d.restocked,off:d.off}))})),
+    current_stock:S.inv.map(x=>({item:x.name,stock:x.stock,unit:x.unit})),today_orders:S.orders.length};
+  try{
+    const r=await fetch('/api/vertex/'+MODEL,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({systemInstruction:{parts:[{text:'You are Vetri, the AI assistant of Annachi Kadai, a grocery shop in Nagercoil. Answer the owner\'s question using only this shop data. Be short (under 70 words), specific with numbers and names, and give one practical suggestion if useful. Plain text.\n\nSHOP DATA:\n'+JSON.stringify(ctx)}]},contents:[{role:'user',parts:[{text:q}]}]})});
+    const j=await r.json(); const t=(j.candidates?.[0]?.content?.parts||[]).filter(p=>p.text&&!p.thought).map(p=>p.text).join(' ').trim();
+    $('answer').innerHTML=`<div class="answer">${esc(t||('No answer: '+JSON.stringify(j).slice(0,200)))}</div>`;
+  }catch(e){$('answer').innerHTML=`<div class="answer">${esc(e.message)}</div>`;}
+}
+$('askBtn').onclick=()=>{const q=$('askIn').value.trim(); if(q) ownerAsk(q,null);};
+
+/* ================= RENDER: RIDER ================= */
+function renderRider(){
+  const byRank=(a,b)=>RANK[a.when]-RANK[b.when];
+  const os=S.orders.filter(o=>o.status==='out'), wait=S.orders.filter(o=>o.status==='ready').sort(byRank);
+  $('rideNow').innerHTML=`<div class="pk">
+    ${os.map((o,i)=>{const c=CUSTOMERS[o.customer_id]||{};return `<div class="dcard">
+      <div class="dtop"><span class="dnum">${i+1}</span><div><div class="dlab">Deliver to</div><div class="dname">${esc(o.name)}</div></div><div class="damt"><small>Collect</small>${money(o.total)}</div></div>
+      <div class="daddr">📍 ${esc(c.addr||o.area)}<br><span>${esc(c.land||'')}</span></div>
+      <div class="ditems">${o.lines.filter(l=>!l.na).map(l=>`${esc(l.name)} · ${qty(l.qty,l.unit)}`).join('<br>')}</div>
+      <div class="dact"><a class="btn o" href="https://www.google.com/maps/search/${encodeURIComponent((c.addr||o.area)+', Nagercoil')}" target="_blank" rel="noopener">Open in Maps</a><span class="dphone">📞 ${esc(c.phone||'')}</span><button class="btn m" data-dlv="${o.id}" style="margin-left:auto;font-size:15px;padding:10px 18px">Delivered ✓</button></div></div>`;}).join('')}
+    ${wait.length?`<div class="sub" style="margin:${os.length?'16px':'0'} 0 8px">Packed, waiting to go</div>`+wait.map(o=>{const c=CUSTOMERS[o.customer_id]||{};return `<div class="mini" style="display:flex;align-items:center;gap:10px"><div style="flex:1"><b>${esc(o.name)}</b><div class="r"><span>📍 ${esc(c.addr||o.area)}</span><span>${money(o.total)}</span></div></div><button class="btn m" data-go="${o.id}">I'll take it</button></div>`;}).join(''):''}
+    ${!os.length&&!wait.length?'<div class="who">No deliveries right now</div><div class="meta">Packed orders show up here. Whoever is free takes the next one.</div>':''}</div>`;
+  const done=S.orders.filter(o=>o.status==='delivered');
+  $('rideDone').innerHTML=done.map(o=>`<div class="mini"><b>${esc(o.name)}</b><div class="r"><span>${esc(o.area)}</span><span>${money(o.total)}</span></div></div>`).join('')+(done.length?`<div class="sub">Cash to hand over: ${money(done.reduce((a,o)=>a+o.total,0))}</div>`:'<div class="empty">Nothing delivered yet.</div>');
+}
+function deliverOne(oid){mutate(s=>{const o=s.orders.find(x=>x.id===oid); if(!o) return; o.status='delivered'; o.deliveredAt=now();
+  chat(s,o.customer_id,'Delivered ✓ Nandri! 🙏'); jobNote(s,o.customer_id,'✅ Delivered');});}
+
+/* ================= ROUTING + EVENTS ================= */
+const PAGE=document.body.dataset.page||'counter';
+const PAGES={counter:{title:''},whatsapp:{view:'customer',title:'WhatsApp'},packing:{view:'worker',title:'Packing tablet'},rider:{view:'rider',title:'Delivery'}};
+function view(){ if(PAGES[PAGE].view) return PAGES[PAGE].view; const h=location.hash.slice(1); return h==='owner'?'owner':'shop'; }
+(function setupPage(){
+  document.querySelectorAll('#mainNav a').forEach(a=>{ if(!['shop','owner'].includes(a.dataset.v)) a.remove(); });
+  if(PAGE!=='counter'){ $('mainNav').classList.add('hidden'); $('pageTitle').textContent=PAGES[PAGE].title; document.title='Annachi Kadai · '+PAGES[PAGE].title; }
+  if(PAGE==='whatsapp'){ document.querySelector('header').classList.add('hidden'); document.querySelector('.app').style.gridTemplateRows='1fr'; $('quickCard').classList.add('hidden'); $('v-customer').style.gridTemplateColumns='minmax(240px,320px) minmax(0,440px)'; }
+  else { $('quickCard').remove(); }
+})();
+function render(){ if(!S) load(); const v=view();
+  for(const n of ['shop','customer','worker','owner','rider']) $('v-'+n).classList.toggle('hidden',n!==v);
+  document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('on',a.dataset.v===v));
+  if(v==='shop') renderShop(); else if(v==='customer') renderCustomer(); else if(v==='owner') renderOwner(); else if(v==='rider') renderRider(); else renderWorker();
+  if(S.flash&&S.flash.length){ setTimeout(()=>{ if(S.flash.length){ S.flash=[]; save(); } },1300); }
+}
+addEventListener('hashchange',render);
+document.addEventListener('click',e=>{const o=e.target.closest('[data-cust],[data-ask],[data-task],[data-rtab],[data-dlv],[data-tdone],[data-take],[data-go]');
+  if(o){const d=o.dataset;
+    if(d.cust){curCust=d.cust; renderOwner();}
+    else if(d.ask){$('askIn').value=OWNER_QS[+d.ask]; ownerAsk(OWNER_QS[+d.ask],+d.ask);}
+    else if(d.task){const v=$((d.src||'task-')+d.task).value.trim(); if(v) mutate(s=>{(s.tasks=s.tasks||[]).push({id:'T'+((s.tasks||[]).length+1),to:d.task,text:v,time:now(),done:false});});}
+    else if(d.dlv){deliverOne(d.dlv);}
+    else if(d.take){takeToPack(d.take);}
+    else if(d.go){takeDelivery(d.go);}
+    else if(d.tdone){mutate(s=>{const t=s.tasks.find(x=>x.id===d.tdone); if(t) t.done=true;});}
+    return;}
+  const t=e.target.closest('[data-c],[data-sample],[data-w],[data-pick],[data-ready],[data-dispatch],[data-back],[data-alert]'); if(!t) return;
+  if(t.dataset.c){curC=t.dataset.c; renderCustomer();}
+  else if(t.dataset.sample){curC=t.dataset.sample; handleMessage(curC,SAMPLES[curC]);}
+  else if(t.dataset.pick){pickToggle(t.dataset.pick,+t.dataset.i);}
+  else if(t.dataset.ready){markReady(t.dataset.ready);}
+  else if(t.dataset.dispatch){dispatch(t.dataset.dispatch,t.dataset.rider);}
+  else if(t.dataset.back){riderBack(t.dataset.back);}
+  else if(t.dataset.alert){alertDone(t.dataset.alert);}
+});
+document.addEventListener('change',e=>{const t=e.target; if(t.dataset&&t.dataset.role){ mutate(s=>{(s.roles=s.roles||{})[t.dataset.role]=t.value; if(s.moved) delete s.moved[t.dataset.role];}); }});
+$('compose').addEventListener('submit',e=>{e.preventDefault(); const v=$('msgIn').value.trim(); if(!v) return; $('msgIn').value=''; handleMessage(curC,v);});
+load(); render();
+}
+</script>
+</body>
+</html>
