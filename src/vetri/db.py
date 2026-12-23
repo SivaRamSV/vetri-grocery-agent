@@ -5,6 +5,7 @@ Every change runs in one transaction. A bill and the stock behind it are saved t
 from __future__ import annotations
 
 import json
+import logging
 import queue
 import sqlite3
 import threading
@@ -17,6 +18,7 @@ from pathlib import Path
 
 from . import history, sample_data
 
+log = logging.getLogger("vetri")
 IST = timezone(timedelta(hours=5, minutes=30))
 FIRST_ORDER = 101
 TABLES = ("alerts", "order_lines", "orders", "steps", "jobs", "messages", "products", "customers", "past_sales")
@@ -224,10 +226,9 @@ class Watcher:
         self._thread.join(timeout=5)
 
     def _run(self):
-        import logging
         while not self._stop.wait(self.every):
             try:
                 self.latest = self.db.last_change()
             except Exception:  # keep going; the database may be restarting
-                logging.getLogger("vetri").warning("Could not check the database for changes")
+                log.warning("Could not check the database for changes", exc_info=True)
                 self._stop.wait(2)

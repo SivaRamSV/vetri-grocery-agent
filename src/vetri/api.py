@@ -9,7 +9,7 @@ import time
 from contextlib import asynccontextmanager
 from importlib import resources
 from pathlib import Path
-from typing import Literal, Optional
+from typing import Literal
 
 from fastapi import APIRouter, Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
@@ -36,7 +36,7 @@ class Login(BaseModel):
 class NewMessage(BaseModel):
     customer_id: str = Field(max_length=40)
     text: str = Field(min_length=1, max_length=2000)
-    external_id: Optional[str] = Field(default=None, max_length=200)  # the sender's own id, to spot duplicates
+    external_id: str | None = Field(default=None, max_length=200)  # the sender's own id, to spot duplicates
 
 
 class LineState(BaseModel):

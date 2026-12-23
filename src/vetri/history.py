@@ -7,8 +7,12 @@ from datetime import timedelta
 from .sample_data import CUSTOMERS, PRODUCTS
 
 COLUMNS = ("day", "bill", "customer", "area", "product", "unit", "qty_milli", "amount_paise")
-_NAMES = ("Murali Kavitha Arun Priya Suresh Anitha Bala Deepa Ganesh Jaya Karthik Mala Mohan Nithya Prakash Revathi "
-          "Sundar Uma Vijay Banu Chitra Dinesh Hari Indira Kannan Latha Manoj Nalini Raja Saranya").split()
+_NAMES = [
+    "Murali", "Kavitha", "Arun", "Priya", "Suresh", "Anitha", "Bala", "Deepa",
+    "Ganesh", "Jaya", "Karthik", "Mala", "Mohan", "Nithya", "Prakash", "Revathi",
+    "Sundar", "Uma", "Vijay", "Banu", "Chitra", "Dinesh", "Hari", "Indira",
+    "Kannan", "Latha", "Manoj", "Nalini", "Raja", "Saranya",
+]
 _AREAS = ("Vadasery", "Kottar", "Ramanputhur", "Vetturnimadam", "Parvathipuram")
 _WEIGHTS = {"R1": 9, "M1": 10, "S1": 5, "P1": 5, "D1": 4, "R2": 4, "O1": 4, "O2": 2, "V1": 3, "C1": 4, "T1": 3,
             "P2": 2, "P3": 3}

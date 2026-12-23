@@ -9,7 +9,7 @@ Two rules matter here:
 from __future__ import annotations
 
 import time
-from typing import List, Literal
+from typing import ClassVar, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
@@ -25,7 +25,7 @@ class NoArgs(Args):
 
 
 class SearchArgs(Args):
-    queries: List[str] = Field(min_length=1, max_length=20)
+    queries: list[str] = Field(min_length=1, max_length=20)
 
 
 class Item(Args):
@@ -34,7 +34,7 @@ class Item(Args):
 
 
 class OrderArgs(Args):
-    items: List[Item] = Field(min_length=1, max_length=30)
+    items: list[Item] = Field(min_length=1, max_length=30)
     when: Literal["urgent", "today_before_6pm", "today", "tomorrow_morning"] = "today"
 
 
@@ -76,8 +76,8 @@ DECLARATIONS = [
 class Toolbox:
     """The tools for one message from one customer."""
 
-    ARGS = {"get_customer": NoArgs, "search_inventory": SearchArgs, "create_order": OrderArgs,
-            "ask_owner": NoteArgs, "send_whatsapp_reply": ReplyArgs}
+    ARGS: ClassVar = {"get_customer": NoArgs, "search_inventory": SearchArgs, "create_order": OrderArgs,
+                      "ask_owner": NoteArgs, "send_whatsapp_reply": ReplyArgs}
 
     def __init__(self, shop: Shop, job_id: int, customer_id: str):
         self.shop, self.job_id, self.customer_id = shop, job_id, customer_id

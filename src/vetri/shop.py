@@ -17,8 +17,8 @@ OWNER_LIMIT_PAISE = 5000 * 100  # bigger bills need the owner's okay
 LEASE_SECONDS = 300             # how long a worker may be silent before its job goes to the owner
 MAX_WAITING = 5                 # messages one customer can have in the queue
 
-YES = re.compile(r"\b(ok|okay|sari|seri|yes|anuppu\w*|podunga|send|fine|parava\w*)\b", re.I)
-NO = re.compile(r"\b(no|vendam|vendaam|venaam|cancel|stop)\b", re.I)
+YES = re.compile(r"\b(ok|okay|sari|seri|yes|anuppu\w*|podunga|send|fine|parava\w*)\b", re.IGNORECASE)
+NO = re.compile(r"\b(no|vendam|vendaam|venaam|cancel|stop)\b", re.IGNORECASE)
 
 
 class ShopError(Exception):
@@ -176,7 +176,9 @@ class Shop:
                 c.run("UPDATE jobs SET understood = ? WHERE id = ? AND understood = ''", understood, job_id)
 
     def note(self, job_id, text, tool=None, args=None, result=None, ms=None):
-        dump = lambda x: None if x is None else json.dumps(x, ensure_ascii=False)  # noqa: E731
+        def dump(x):
+            return None if x is None else json.dumps(x, ensure_ascii=False)
+
         with self.db.write() as c:
             c.insert("steps", job_id=job_id, text=text, tool=tool, args=dump(args), result=dump(result), ms=ms,
                      at=stamp())

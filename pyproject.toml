@@ -46,3 +46,6 @@ pythonpath = ["."]
 
 [tool.ruff]
 line-length = 120
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F"]  # named here, so a new ruff version can't change what is checked

@@ -2,10 +2,12 @@
 import threading
 import time
 
+import pytest
+
 from vetri.agent import Agent
 from vetri.models import SampleModel
 from vetri.sample_data import SAMPLES
-from vetri.shop import Shop
+from vetri.shop import Shop, ShopError
 from vetri.worker import Workers
 
 
@@ -58,7 +60,7 @@ def test_two_customers_cannot_buy_the_same_last_bottles(shop, stock):
         try:
             shop.create_order(job_id, [("O1", 1000), ("R1", 1000)], "today")
             results.append("sold")
-        except Exception as e:
+        except ShopError as e:
             results.append(str(e))
 
     threads = [threading.Thread(target=buy, args=(j,)) for j in jobs]
@@ -76,11 +78,8 @@ def test_a_dead_workers_job_goes_to_the_owner(shop, db):
         c.run("UPDATE jobs SET lease_until = 1 WHERE id = ?", job_id)
     assert shop.rescue_jobs() == 1
     assert shop.floor()["jobs"][0]["status"] == "needs_owner"
-    try:  # the old worker wakes up: it must not be able to do anything
+    with pytest.raises(ShopError, match="no longer being handled"):  # the old worker wakes up: it can't do anything
         shop.create_order(job_id, [("R1", 1000)], "today")
-        raise AssertionError("a lost worker made a bill")
-    except Exception as e:
-        assert "no longer being handled" in str(e)
 
 
 def test_workers_clear_a_rush_and_stop(db):

@@ -40,7 +40,10 @@ def happened(db):
 def problems(case, did):
     """An empty list means the case passed."""
     found = []
-    key = lambda o: (o["when"], sorted(o["items"].items()))  # noqa: E731
+
+    def key(order):
+        return order["when"], sorted(order["items"].items())
+
     got = sorted(map(key, did["orders"]))
     wanted = case.get("orders_any_of", [case.get("orders", [])])
     if not any(got == sorted(map(key, w)) for w in wanted):
