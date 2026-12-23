@@ -1,0 +1,37 @@
+# The production shape on one computer: a database, the web app, and separate workers.
+#   cp .env.example .env    then fill it in
+#   docker compose up --build --scale worker=3
+x-app: &app
+  build: .
+  environment: &env
+    DATABASE_URL: postgresql://vetri:${POSTGRES_PASSWORD:?set it in .env}@db:5432/vetri
+    VETRI_PASSWORD: ${VETRI_PASSWORD:?set it in .env}
+    VETRI_SECRET: ${VETRI_SECRET:?set it in .env}
+    VETRI_MODE: ${VETRI_MODE:-samples}
+    GOOGLE_CLOUD_PROJECT: ${GOOGLE_CLOUD_PROJECT:-}
+  depends_on:
+    db: { condition: service_healthy }
+  restart: unless-stopped
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: vetri
+      POSTGRES_DB: vetri
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set it in .env}
+    volumes: ["shop-data:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U vetri"]
+      interval: 3s
+      retries: 20
+  web:
+    <<: *app
+    ports: ["127.0.0.1:8000:8000"]
+  worker:
+    <<: *app
+    command: ["vetri", "worker"]
+    stop_grace_period: 30s
+
+volumes:
+  shop-data:

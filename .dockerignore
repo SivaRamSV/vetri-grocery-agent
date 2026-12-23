@@ -1,0 +1,17 @@
+.DS_Store
+__pycache__/
+*.egg-info/
+.venv/
+build/
+dist/
+data/
+node_modules/
+.env
+.pytest_cache/
+.ruff_cache/
+credentials*.json
+application_default_credentials.json
+.git/
+tests/
+evals/
+docs/

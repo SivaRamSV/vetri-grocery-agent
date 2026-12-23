@@ -1,12 +1,20 @@
 #!/bin/bash
-# Double-click to run the Annachi Kadai demo live with Gemini on Vertex AI.
-cd "$(dirname "$0")"
-echo "Installing the two small Python packages (first time only)..."
-python3 -m pip install --user -q -r requirements.txt 2>/dev/null || python3 -m pip install --user -q --break-system-packages -r requirements.txt
-if ! gcloud auth application-default print-access-token >/dev/null 2>&1; then
-  echo "Signing in to Google Cloud for apps (a browser window will open)..."
-  gcloud auth application-default login
+# Double-click on a Mac to start Vetri. The first start installs what it needs into .venv.
+cd "$(dirname "$0")" || exit 1
+for p in python3.13 python3.12 python3.11 python3.10 python3 python3.14; do
+  if command -v $p >/dev/null && $p -c 'import sys; sys.exit(sys.version_info < (3, 10))'; then PY=$p; break; fi
+done
+if [ -z "$PY" ]; then
+  echo "Vetri needs Python 3.10 or newer. Get it from https://www.python.org/downloads/ and try again."
+  read -r -p "Press Enter to close."; exit 1
 fi
-echo "Starting the demo at http://localhost:8000 ..."
-(sleep 2; open "http://localhost:8000/app.html#shop") &
-python3 serve.py "$@"
+if [ ! -x .venv/bin/vetri ]; then
+  echo "Setting up (first time only)..."
+  "$PY" -m venv .venv && .venv/bin/pip install -q --upgrade pip && .venv/bin/pip install -q -e . ||
+    { echo "Setup failed. The message above says why."; read -r -p "Press Enter to close."; exit 1; }
+fi
+if [ -z "$GOOGLE_CLOUD_PROJECT" ] && command -v gcloud >/dev/null; then
+  export GOOGLE_CLOUD_PROJECT="$(gcloud config get-value project 2>/dev/null)"
+fi
+echo "Press Control+C to stop."
+exec .venv/bin/vetri serve --open "$@"
