@@ -35,6 +35,7 @@ class GeminiModel:
         self.url = (f"{base_url or 'https://' + host}/v1/projects/{project}/locations/{location}"
                     f"/publishers/google/models/{model}:generateContent")
         self.name, self.credentials, self.refresh, self.pause = model, credentials, refresh, pause
+        self.config = None   # optional generationConfig, e.g. a cap on reply length for a public demo
         self._login = threading.Lock()
 
     @classmethod
@@ -57,6 +58,8 @@ class GeminiModel:
         body = {"systemInstruction": {"parts": [{"text": system}]}, "contents": contents}
         if tools:
             body["tools"] = [{"functionDeclarations": tools}]
+        if self.config:
+            body["generationConfig"] = self.config
         data = json.dumps(body).encode()
         for attempt in range(3):
             try:
